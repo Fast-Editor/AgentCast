@@ -76,6 +76,7 @@ theorem expiry_can_leak :
 
 -- Provenance: no `sorry` / extra axioms.
 #print axioms fixed_safe
+#print axioms fixed_refuses_expired
 #print axioms expiry_can_leak
 
 end AgentCast
