@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { redactDeep, redactText } from "../../shared/redact.mjs";
+import { isSessionExpired } from "../../shared/expiry.mjs";
 
 export interface Env {
   SESSIONS: DurableObjectNamespace<SessionDO>;
@@ -250,6 +251,7 @@ export class SessionDO extends DurableObject<Env> {
   async getState(after: number, limit: number, key: string | null): Promise<Result<{ meta: Meta; events: StoredEvent[]; viewers: number }>> {
     const meta = await this.meta();
     if (!meta) return { ok: false, status: 404, error: "no such session" };
+    if (isSessionExpired(meta)) return { ok: false, status: 410, error: "session expired" };
     if (!(await this.authorizedViewer(meta, key))) return { ok: false, status: 401, error: "passphrase required" };
     await this.touch(meta);
     const events = this.readEvents(after, Math.min(Math.max(limit, 1), 5000));
@@ -261,6 +263,7 @@ export class SessionDO extends DurableObject<Env> {
   async ask(key: string | null, question: unknown): Promise<Result<Answer>> {
     const meta = await this.meta();
     if (!meta) return { ok: false, status: 404, error: "no such session" };
+    if (isSessionExpired(meta)) return { ok: false, status: 410, error: "session expired" };
     if (!(await this.authorizedViewer(meta, key))) return { ok: false, status: 401, error: "passphrase required" };
     if (!meta.ai || !this.env.AI) return { ok: false, status: 400, error: "AI features are off for this session" };
     await this.touch(meta);
@@ -352,6 +355,7 @@ QUESTION: ${q}`;
     if (req.headers.get("upgrade")?.toLowerCase() !== "websocket") return new Response("expected websocket", { status: 426 });
     const meta = await this.meta();
     if (!meta) return new Response("no such session", { status: 404 });
+    if (isSessionExpired(meta)) return new Response("session expired", { status: 410 });
     await this.touch(meta);
 
     const after = Number(new URL(req.url).searchParams.get("after") || "0") || 0;

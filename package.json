@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test plugin/shared/*.test.mjs",
     "dev": "wrangler dev -c plugin/server/wrangler.jsonc",
     "deploy": "wrangler deploy -c plugin/server/wrangler.jsonc",
     "typecheck": "tsc --noEmit",

@@ -48,6 +48,15 @@ model does not cover the archive/rehydrate path or clock skew between nodes.
 `#print axioms` confirms no `sorry`: `expiry_can_leak` depends on **no axioms**;
 `fixed_safe` only on `propext`.
 
+## The fix
+
+`plugin/shared/expiry.mjs` exports the pure predicate `isSessionExpired(meta, now)`
+— the implementation of the Lean `servesContentFixed` guard — and the Worker read
+paths (`getState`, `ask`, the WebSocket `fetch`) now return `410` when it holds,
+independent of the alarm. `plugin/shared/expiry.test.mjs` (`npm test`) checks the
+predicate; `fixed_safe` is the proof that this guard never serves an expired
+session in any state. (Same shared-pure-module pattern as `shared/redact.mjs`.)
+
 ## Check it yourself
 
 With [`elan`](https://github.com/leanprover/elan) installed (it reads
